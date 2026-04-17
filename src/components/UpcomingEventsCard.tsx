@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, MapPin, Package } from 'lucide-react';
+import { Calendar, Clock, MapPin, Package, Bell, BellOff } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
+import { toast } from 'sonner';
 
 interface Event {
   id: string;
@@ -36,6 +37,15 @@ export default function UpcomingEventsCard({ event, isActive = false }: Upcoming
     hours: number;
     minutes: number;
   } | null>(null);
+  const [reminderSet, setReminderSet] = useState(false);
+  const [notificationsSupported, setNotificationsSupported] = useState(false);
+
+  useEffect(() => {
+    setNotificationsSupported('Notification' in window);
+    // Check if reminder was already set for this event
+    const reminders = JSON.parse(localStorage.getItem('eventReminders') || '[]');
+    setReminderSet(reminders.includes(event.id));
+  }, [event.id]);
 
   useEffect(() => {
     const updateCountdown = () => {
@@ -70,6 +80,72 @@ export default function UpcomingEventsCard({ event, isActive = false }: Upcoming
   const formattedEndTime = format(eventEndDate, 'h:mm a');
 
   const hasAllocations = event.event_items && event.event_items.length > 0;
+
+  const handleSetReminder = async () => {
+    if (!notificationsSupported) {
+      toast.error('Browser notifications are not supported');
+      return;
+    }
+    
+    if (Notification.permission === 'denied') {
+      toast.error('Notification permission was denied. Please enable it in browser settings.');
+      return;
+    }
+    
+    if (Notification.permission !== 'granted') {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        toast.error('Notification permission required to set reminders');
+        return;
+      }
+    }
+    
+    // Save reminder to localStorage
+    const reminders = JSON.parse(localStorage.getItem('eventReminders') || '[]');
+    if (!reminders.includes(event.id)) {
+      reminders.push(event.id);
+      localStorage.setItem('eventReminders', JSON.stringify(reminders));
+    }
+    setReminderSet(true);
+    toast.success(`Reminder set for ${event.name}`);
+    
+    // Schedule notification for 1 hour before event
+    const eventTime = new Date(event.starts_at).getTime();
+    const notifyTime = eventTime - (60 * 60 * 1000); // 1 hour before
+    const now = Date.now();
+    
+    if (notifyTime > now) {
+      const timeoutId = setTimeout(() => {
+        new Notification('QRelief Event Reminder', {
+          body: `${event.name} starts in 1 hour at ${event.location}`,
+          icon: '/favicon.ico',
+          tag: event.id,
+        });
+      }, notifyTime - now);
+      
+      // Store timeout ID to allow cancellation
+      const timeoutIds = JSON.parse(localStorage.getItem('eventReminderTimeouts') || '{}');
+      timeoutIds[event.id] = timeoutId;
+      localStorage.setItem('eventReminderTimeouts', JSON.stringify(timeoutIds));
+    }
+  };
+
+  const handleCancelReminder = () => {
+    const reminders = JSON.parse(localStorage.getItem('eventReminders') || '[]');
+    const updated = reminders.filter((id: string) => id !== event.id);
+    localStorage.setItem('eventReminders', JSON.stringify(updated));
+    
+    // Clear scheduled notification
+    const timeoutIds = JSON.parse(localStorage.getItem('eventReminderTimeouts') || '{}');
+    if (timeoutIds[event.id]) {
+      clearTimeout(timeoutIds[event.id]);
+      delete timeoutIds[event.id];
+      localStorage.setItem('eventReminderTimeouts', JSON.stringify(timeoutIds));
+    }
+    
+    setReminderSet(false);
+    toast.success('Reminder cancelled');
+  };
 
   return (
     <Card className={`overflow-hidden transition-all hover:shadow-lg ${isActive ? 'border-secondary bg-secondary/5' : 'border-primary/20'}`}>
@@ -157,7 +233,7 @@ export default function UpcomingEventsCard({ event, isActive = false }: Upcoming
           )}
         </div>
 
-        {/* Action Button */}
+        {/* Action Buttons */}
         <div className="flex gap-2 pt-4">
           {isActive ? (
             <Button className="w-full bg-secondary hover:bg-secondary/90">
@@ -165,10 +241,33 @@ export default function UpcomingEventsCard({ event, isActive = false }: Upcoming
               Event Location
             </Button>
           ) : (
-            <Button variant="outline" className="w-full">
-              <Calendar className="mr-2 h-4 w-4" />
-              Add to Calendar
-            </Button>
+            <>
+              <Button variant="outline" className="flex-1">
+                <Calendar className="mr-2 h-4 w-4" />
+                Add to Calendar
+              </Button>
+              {notificationsSupported && (
+                reminderSet ? (
+                  <Button 
+                    variant="secondary" 
+                    className="flex-1" 
+                    onClick={handleCancelReminder}
+                  >
+                    <BellOff className="mr-2 h-4 w-4" />
+                    Cancel Reminder
+                  </Button>
+                ) : (
+                  <Button 
+                    variant="outline" 
+                    className="flex-1" 
+                    onClick={handleSetReminder}
+                  >
+                    <Bell className="mr-2 h-4 w-4" />
+                    Remind Me
+                  </Button>
+                )
+              )}
+            </>
           )}
         </div>
       </CardContent>

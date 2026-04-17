@@ -5,10 +5,18 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Search, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Loader2, Search, CheckCircle, XCircle, Clock, Flag, Edit3, UserX, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import ApproveModal from "@/components/modals/ApproveModal";
 import RejectModal from "@/components/modals/RejectModal";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Beneficiary {
   id: string;
@@ -37,6 +45,15 @@ const AdminBeneficiaries = () => {
   const [approveModalOpen, setApproveModalOpen] = useState(false);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [selectedBeneficiary, setSelectedBeneficiary] = useState<Beneficiary | null>(null);
+  const [notesModalOpen, setNotesModalOpen] = useState(false);
+  const [notesValue, setNotesValue] = useState("");
+  const [savingNotes, setSavingNotes] = useState(false);
+
+  const isFlagged = (b: Beneficiary) => b.notes?.startsWith("[FLAGGED]") ?? false;
+  const getNotesDisplay = (b: Beneficiary) => {
+    if (!b.notes) return "";
+    return b.notes.replace(/^\[FLAGGED\]\s*/, "");
+  };
 
   const loadBeneficiaries = async () => {
     setLoading(true);
@@ -87,6 +104,54 @@ const AdminBeneficiaries = () => {
     setRejectModalOpen(false);
     setSelectedBeneficiary(null);
     await loadBeneficiaries();
+  };
+
+  const handleEditNotes = (beneficiary: Beneficiary) => {
+    setSelectedBeneficiary(beneficiary);
+    setNotesValue(getNotesDisplay(beneficiary));
+    setNotesModalOpen(true);
+  };
+
+  const handleSaveNotes = async () => {
+    if (!selectedBeneficiary) return;
+    setSavingNotes(true);
+    const flagged = isFlagged(selectedBeneficiary);
+    const newNotes = flagged ? `[FLAGGED] ${notesValue}` : notesValue;
+    const { error } = await supabase
+      .from("beneficiaries")
+      .update({ notes: newNotes || null })
+      .eq("id", selectedBeneficiary.id);
+    if (error) {
+      toast.error("Failed to save notes: " + error.message);
+    } else {
+      toast.success("Notes updated");
+      setNotesModalOpen(false);
+      await loadBeneficiaries();
+    }
+    setSavingNotes(false);
+  };
+
+  const handleToggleFlag = async (beneficiary: Beneficiary) => {
+    const flagged = isFlagged(beneficiary);
+    let newNotes: string | null;
+    if (flagged) {
+      // Unflag: remove [FLAGGED] prefix
+      newNotes = getNotesDisplay(beneficiary) || null;
+    } else {
+      // Flag: add [FLAGGED] prefix
+      const currentNotes = beneficiary.notes || "";
+      newNotes = `[FLAGGED] ${currentNotes}`;
+    }
+    const { error } = await supabase
+      .from("beneficiaries")
+      .update({ notes: newNotes })
+      .eq("id", beneficiary.id);
+    if (error) {
+      toast.error(`Failed to ${flagged ? "unflag" : "flag"}: ` + error.message);
+    } else {
+      toast.success(flagged ? "Beneficiary unflagged" : "Beneficiary flagged");
+      await loadBeneficiaries();
+    }
   };
 
   if (loading) {
@@ -160,6 +225,12 @@ const AdminBeneficiaries = () => {
                       <div className="flex items-center gap-2 mb-2">
                         <p className="font-semibold truncate">{b.full_name}</p>
                         <StatusBadge status={b.status} />
+                        {isFlagged(b) && (
+                          <Badge className="bg-destructive/15 text-destructive border-0 gap-1">
+                            <Flag className="h-3 w-3" />
+                            Flagged
+                          </Badge>
+                        )}
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                         <div>
@@ -179,10 +250,10 @@ const AdminBeneficiaries = () => {
                           <p className="line-clamp-1 text-foreground">{b.address}</p>
                         </div>
                       </div>
-                      {b.notes && (
+                      {getNotesDisplay(b) && (
                         <div className="mt-2 p-2 bg-muted rounded text-xs">
                           <p className="text-muted-foreground">
-                            <strong>Notes:</strong> {b.notes}
+                            <strong>Notes:</strong> {getNotesDisplay(b)}
                           </p>
                         </div>
                       )}
@@ -212,14 +283,36 @@ const AdminBeneficiaries = () => {
                       </div>
                     )}
                     {b.status === "approved" && (
-                      <div className="flex flex-col items-end gap-1">
-                        <Badge className="bg-success/15 text-success border-0">
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                          Approved
-                        </Badge>
+                      <div className="flex flex-col items-end gap-2">
+                        <div className="flex items-center gap-1">
+                          <Badge className="bg-success/15 text-success border-0">
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Approved
+                          </Badge>
+                        </div>
                         <p className="text-xs text-muted-foreground">
                           {b.approved_at ? new Date(b.approved_at).toLocaleDateString() : "—"}
                         </p>
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant={isFlagged(b) ? "default" : "outline"}
+                            onClick={() => handleToggleFlag(b)}
+                            className={`h-7 px-2 text-xs gap-1 ${isFlagged(b) ? "bg-destructive hover:bg-destructive/90" : ""}`}
+                          >
+                            <Flag className="h-3 w-3" />
+                            {isFlagged(b) ? "Unflag" : "Flag"}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEditNotes(b)}
+                            className="h-7 px-2 text-xs gap-1"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                            Notes
+                          </Button>
+                        </div>
                       </div>
                     )}
                     {b.status === "rejected" && (
@@ -257,6 +350,47 @@ const AdminBeneficiaries = () => {
           />
         </>
       )}
+
+      {/* Edit Notes Modal */}
+      <Dialog open={notesModalOpen} onOpenChange={setNotesModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Notes</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                Beneficiary: <strong>{selectedBeneficiary?.full_name}</strong>
+              </p>
+              <Textarea
+                placeholder="Add internal notes about this beneficiary..."
+                value={notesValue}
+                onChange={(e) => setNotesValue(e.target.value)}
+                rows={4}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setNotesModalOpen(false)}
+              disabled={savingNotes}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleSaveNotes} disabled={savingNotes}>
+              {savingNotes ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Notes"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
