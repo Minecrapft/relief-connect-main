@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -24,7 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { InventoryForm } from '@/components/forms/InventoryForm';
 import { StockAdjustModal } from '@/components/modals/StockAdjustModal';
-import { Plus, Edit2, Trash2, ArrowUp, ArrowDown, AlertTriangle } from 'lucide-react';
+import { Plus, Edit2, Trash2, ArrowUp, ArrowDown, AlertTriangle, Download } from 'lucide-react';
 
 interface InventoryItem {
   id: string;
@@ -150,6 +149,38 @@ export function AdminInventory() {
 
   const isLowStock = (item: InventoryItem) => item.stock <= item.low_stock_threshold;
 
+  const handleExportCSV = () => {
+    const headers = ['Item Name', 'Unit', 'Current Stock', 'Low Stock Threshold', 'Status', 'Description'];
+    const rows = filteredItems.map(item => [
+      item.name,
+      item.unit,
+      item.stock.toString(),
+      item.low_stock_threshold.toString(),
+      isLowStock(item) ? 'Low Stock' : 'Good',
+      item.description || ''
+    ]);
+    
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `inventory-${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    toast({
+      title: 'Export Complete',
+      description: `${filteredItems.length} items exported to CSV`,
+    });
+  };
+
   return (
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
@@ -157,10 +188,16 @@ export function AdminInventory() {
           <h1 className="text-3xl font-bold">Inventory</h1>
           <p className="text-gray-500 mt-2">Manage relief items and stock levels</p>
         </div>
-        <Button onClick={handleCreateClick} className="gap-2">
-          <Plus className="w-4 h-4" />
-          Add Item
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExportCSV} className="gap-2" disabled={filteredItems.length === 0}>
+            <Download className="w-4 h-4" />
+            Export CSV
+          </Button>
+          <Button onClick={handleCreateClick} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Add Item
+          </Button>
+        </div>
       </div>
 
       {/* Stats */}
@@ -185,7 +222,7 @@ export function AdminInventory() {
           </CardContent>
         </Card>
 
-        <Card className={isLowStock({ stock: 0, low_stock_threshold: 1 }) ? 'border-red-200 bg-red-50' : ''}>
+        <Card className={lowStockCount > 0 ? 'border-red-200 bg-red-50' : ''}>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               {lowStockCount > 0 && <AlertTriangle className="w-4 h-4 text-red-600" />}
@@ -219,9 +256,9 @@ export function AdminInventory() {
               <TabsTrigger value="low-stock">
                 Low Stock
                 {lowStockCount > 0 && (
-                  <Badge variant="destructive" className="ml-2">
+                  <span className="ml-2 inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
                     {lowStockCount}
-                  </Badge>
+                  </span>
                 )}
               </TabsTrigger>
             </TabsList>
@@ -255,14 +292,14 @@ export function AdminInventory() {
                           <TableCell>{item.low_stock_threshold}</TableCell>
                           <TableCell>
                             {isLowStock(item) ? (
-                              <Badge variant="destructive" className="gap-1">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
                                 <AlertTriangle className="w-3 h-3" />
                                 Low Stock
-                              </Badge>
+                              </span>
                             ) : (
-                              <Badge variant="outline" className="bg-green-50 text-green-800 border-green-200">
+                              <span className="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-800 border border-green-200">
                                 Good
-                              </Badge>
+                              </span>
                             )}
                           </TableCell>
                           <TableCell>

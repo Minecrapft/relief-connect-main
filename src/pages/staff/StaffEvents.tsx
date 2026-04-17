@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Loader2, MapPin, CalendarDays, ScanLine } from "lucide-react";
 import { format } from "date-fns";
 
@@ -65,9 +64,9 @@ const StaffEvents = () => {
                     <MapPin className="h-3 w-3" /> {e.location}
                   </p>
                 </div>
-                <Badge variant={e.status === "active" ? "default" : "outline"} className={e.status === "active" ? "bg-success text-success-foreground" : ""}>
+                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${e.status === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800 border"}`}>
                   {e.status}
-                </Badge>
+                </span>
               </div>
               <p className="text-xs text-muted-foreground">
                 {format(new Date(e.starts_at), "MMM d, h:mm a")} – {format(new Date(e.ends_at), "h:mm a")}

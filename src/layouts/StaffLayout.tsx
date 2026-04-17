@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { LogOut, ScanLine, CalendarDays, History } from "lucide-react";
+import { SyncIndicator } from "@/components/SyncIndicator";
 
 const tabs = [
   { to: "/staff", label: "Events", icon: CalendarDays, end: true },
@@ -35,6 +36,7 @@ const StaffLayout = () => {
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-4 pb-24">
         <Outlet />
       </main>
+      <SyncIndicator />
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t bg-card/95 backdrop-blur safe-bottom">
         <div className="max-w-3xl mx-auto grid grid-cols-3">
           {tabs.map(({ to, label, icon: Icon, end }) => (
