@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* QRelief Design System - mobile-first, high-contrast for field use */
+
+@layer base {
+  :root {
+    --background: 210 25% 98%;
+    --foreground: 220 13% 20%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 13% 20%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 13% 20%;
+
+    /* Primary Blue - trustworthy, professional */
+    --primary: 200 100% 30%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 200 100% 42%;
+
+    /* Secondary Teal - complementary action */
+    --secondary: 173 100% 29%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 220 13% 94%;
+    --muted-foreground: 220 13% 47%;
+
+    /* Red - alerts, destructive actions */
+    --accent: 0 86% 57%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 86% 57%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 70% 38%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 95% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 220 13% 88%;
+    --input: 220 13% 88%;
+    --ring: 200 100% 30%;
+
+    --radius: 0.75rem;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(200 100% 30%), hsl(200 100% 42%));
+    --gradient-accent: linear-gradient(135deg, hsl(173 100% 29%), hsl(173 100% 38%));
+    --gradient-hero: linear-gradient(160deg, hsl(200 100% 30%) 0%, hsl(200 100% 24%) 100%);
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px 0 hsl(200 20% 12% / 0.05);
+    --shadow-md: 0 4px 12px -2px hsl(200 20% 12% / 0.1);
+    --shadow-lg: 0 12px 32px -8px hsl(200 100% 30% / 0.25);
+    --shadow-glow: 0 0 40px hsl(200 100% 42% / 0.4);
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 220 13% 20%;
+    --sidebar-primary: 200 100% 30%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 173 100% 29%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 200 100% 42%;
+  }
+
+  .dark {
+    --background: 200 25% 8%;
+    --foreground: 210 25% 96%;
+
+    --card: 200 22% 12%;
+    --card-foreground: 210 25% 96%;
+
+    --popover: 200 22% 12%;
+    --popover-foreground: 210 25% 96%;
+
+    --primary: 200 100% 42%;
+    --primary-foreground: 200 25% 8%;
+    --primary-glow: 200 100% 52%;
+
+    --secondary: 173 100% 35%;
+    --secondary-foreground: 210 25% 96%;
+
+    --muted: 220 13% 18%;
+    --muted-foreground: 210 15% 65%;
+
+    --accent: 0 86% 57%;
+    --accent-foreground: 200 25% 8%;
+
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 65% 45%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 90% 55%;
+    --warning-foreground: 200 25% 8%;
+
+    --border: 220 13% 20%;
+    --input: 220 13% 20%;
+    --ring: 200 100% 42%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(200 100% 35%), hsl(200 100% 50%));
+    --gradient-accent: linear-gradient(135deg, hsl(173 100% 29%), hsl(173 100% 38%));
+    --gradient-hero: linear-gradient(160deg, hsl(200 100% 25%) 0%, hsl(200 100% 18%) 100%);
+
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 200 100% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 173 100% 38%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 200 100% 52%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html, body, #root {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer utilities {
+  .gradient-primary { background: var(--gradient-primary); }
+  .gradient-accent { background: var(--gradient-accent); }
+  .gradient-hero { background: var(--gradient-hero); }
+  .shadow-glow { box-shadow: var(--shadow-glow); }
+  .shadow-elegant { box-shadow: var(--shadow-lg); }
+  .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .safe-top { padding-top: max(1rem, env(safe-area-inset-top)); }
+}
